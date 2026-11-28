@@ -1,0 +1,13 @@
+{
+  "_说明": "全局配置。tts = 本地语音模型（model: auto|1.7B|0.6B，quant: 8bit|4bit|bf16）；fonts = 文字转路径用的字体文件；bannedWords = check 时在字幕和画面文字里查找的不当措辞。",
+  "fps": 24,
+  "tts": {
+    "model": "auto",
+    "quant": "8bit"
+  },
+  "fonts": [
+    "/System/Library/AssetsV2/PreinstalledAssetsV2/InstallWithOs/com_apple_MobileAsset_Font7/c8c242f5f5783386130f8a30fdf729841c9643e7.asset/AssetData/Hannotate.ttc",
+    "/System/Library/Fonts/Hiragino Sans GB.ttc"
+  ],
+  "bannedWords": ["验尸", "尸体", "尸", "腐烂", "烂掉", "墓碑", "坟", "葬礼", "死掉", "去死"]
+}

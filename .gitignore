@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+bin/
+projects/*/build/
+projects/*/preview/
+projects/*/out/
+.venv/
+.cache/
+__pycache__/

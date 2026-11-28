@@ -1,0 +1,13 @@
+{
+  "name": "sketch-explainer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "把文章做成中文讲解视频：配音稿 → 预合成语音 → 程序绘制简笔画动画 → 渲染 → hn-dub 配音",
+  "type": "module",
+  "imports": {
+    "#engine/*": "./engine/*"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}

@@ -1,0 +1,16 @@
+[project]
+name = "sketch-explainer"
+version = "1.0.0"
+description = "讲解视频工坊的语音部分：本地 Qwen3-TTS 合成与配音（Apple Silicon）"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "numpy>=1.26",
+    "soundfile>=0.12",
+    "huggingface-hub>=0.24",
+    "imageio-ffmpeg>=0.5",      # 提供 bin/ffmpeg（./video.sh setup 时复制）
+    "mlx-audio==0.6.8",         # 与 hn-dub 相同版本，保证声音一致
+    "mlx==0.32.5",
+]
+
+[tool.uv]
+package = false

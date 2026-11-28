@@ -1,0 +1,8 @@
+{
+  "title": "原文标题",
+  "author": "原文作者",
+  "source_url": "https://原文链接",
+  "output": "__NAME__",
+  "video_title": "视频标题（发布用）",
+  "_说明": "output = 成品文件名（不含扩展名）。可选 timing 覆盖节奏：{\"lead\":1.6,\"sceneGap\":1.5,\"tail\":4,\"pauseComma\":0.28,\"pauseStop\":0.5}"
+}
