@@ -19,7 +19,7 @@ export function loadTextCache() {
   return TEXT.cache.size;
 }
 
-// ---- 场景布局：每个场景占若干块画板，沿世界坐标 x 轴一字排开
+// ---- 场景布局：默认沿世界坐标 x 轴一字排开；若场景提供 pos:[wx,wy] 则进入 2D 巨幅白板坐标系
 const SC = [];
 {
   let x = 0;
@@ -31,31 +31,57 @@ const SC = [];
     const E = (k, off = 0) => s.cues[Math.min(k, n - 1)].end + off;
     const D = k => E(k) - T(k);
     const env = { T, E, D, S: s.start, Z: s.end, n, cues: s.cues };
-    SC.push({ s, def, env, base: x, next: TL.scenes[i + 1]?.start ?? TL.duration });
-    x += (def.panels || 1) * PANEL_STEP;
+    const base = def.pos ? def.pos[0] : x;
+    const baseY = def.pos ? def.pos[1] : 0;
+    const bounds = def.bounds || [base - 500, baseY - 500, base + (def.panels || 1) * PANEL_STEP + 500, baseY + 1600];
+    SC.push({ s, def, env, base, baseY, bounds, next: TL.scenes[i + 1]?.start ?? TL.duration, frozen: null });
+    if (!def.pos) x += (def.panels || 1) * PANEL_STEP;
   });
 }
 
-// ---- 镜头关键帧
+// ---- 镜头关键帧（支持 trans:'pan'|'fade'|'cut'、世界坐标 wx/wy、弧线路径 bend:[dx,dy]、呼吸拉远 dip）
 const KF = [];
 for (const q of SC) {
   const cams = q.def.cams ? q.def.cams(q.env) : [];
-  if (!cams.length || cams[0][0] > q.s.start + .01) cams.unshift([q.s.start - .3, 0]);
-  for (const [t, panel, o = {}] of cams) KF.push({ t, x: q.base + panel * PANEL_STEP + (o.x ?? 960), y: o.y ?? 540, z: o.z ?? 1, d: o.d ?? 1.3 });
+  const defTrans = q.def.trans || 'pan';
+  if (!cams.length || cams[0][0] > q.s.start + .01) cams.unshift([q.s.start - .3, 0, { trans: defTrans }]);
+  else if (!cams[0][2]?.trans && defTrans !== 'pan') cams[0] = [cams[0][0], cams[0][1], { ...(cams[0][2] || {}), trans: defTrans }];
+  for (const [t, panel, o = {}] of cams) {
+    const trans = o.trans || 'pan';
+    const d = o.d ?? (trans === 'fade' ? .85 : trans === 'cut' ? .001 : 1.3);
+    const wx = o.wx != null ? o.wx : q.base + (panel || 0) * PANEL_STEP + (o.x ?? 960);
+    const wy = o.wy != null ? o.wy : q.baseY + (o.y ?? 540);
+    KF.push({ t, x: wx, y: wy, z: o.z ?? 1, d, trans, dip: o.dip || 0, bend: o.bend || null });
+  }
 }
 KF.sort((a, b) => a.t - b.t);
-KF[0].t = -10; KF[0].d = .001;
+KF[0].t = -10; KF[0].d = .001; KF[0].trans = 'cut';
+function evalKF(k, u) {
+  if (k.trans === 'cut') return { x: k.x, y: k.y, z: k.z, fade: 0 };
+  if (k.trans === 'fade') {
+    const fade = u < .5 ? ease(u * 2) : 1 - ease((u - .5) * 2);
+    const pos = u < .5 ? k.from : k;
+    return { x: pos.x, y: pos.y, z: pos.z, fade };
+  }
+  const e = ease(u);
+  let cx = lerp(k.from.x, k.x, e), cy = lerp(k.from.y, k.y, e);
+  if (k.bend) { const m = 2 * e * (1 - e); cx += k.bend[0] * m; cy += k.bend[1] * m; }
+  let cz = Math.exp(lerp(Math.log(k.from.z), Math.log(k.z), e));
+  if (k.dip) cz *= Math.exp(Math.log(k.dip) * Math.sin(Math.PI * e));
+  return { x: cx, y: cy, z: cz, fade: 0 };
+}
 for (let i = 0; i < KF.length; i++) {
   const k = KF[i];
   if (!i) { k.from = { x: k.x, y: k.y, z: k.z }; continue; }
-  const p = KF[i - 1], e = ease((k.t - p.t) / p.d);
-  k.from = { x: lerp(p.from.x, p.x, e), y: lerp(p.from.y, p.y, e), z: Math.exp(lerp(Math.log(p.from.z), Math.log(p.z), e)) };
+  const p = KF[i - 1], u = clamp((k.t - p.t) / p.d);
+  const pos = evalKF(p, u);
+  k.from = { x: pos.x, y: pos.y, z: pos.z };
 }
 export function camera(t) {
   let i = 0;
   while (i + 1 < KF.length && KF[i + 1].t <= t) i++;
-  const k = KF[i], e = ease((t - k.t) / k.d);
-  return { x: lerp(k.from.x, k.x, e), y: lerp(k.from.y, k.y, e), z: Math.exp(lerp(Math.log(k.from.z), Math.log(k.z), e)) };
+  const k = KF[i], u = clamp((t - k.t) / k.d);
+  return evalKF(k, u);
 }
 
 // ---- 字幕
@@ -81,18 +107,39 @@ function subtitles(t) {
   return c.svg();
 }
 
+const boxVisible = (b, cam) => {
+  const sx0 = (b[0] - cam.x) * cam.z + 960, sx1 = (b[2] - cam.x) * cam.z + 960;
+  const sy0 = (b[1] - cam.y) * cam.z + 540, sy1 = (b[3] - cam.y) * cam.z + 540;
+  return sx1 > -80 && sx0 < 2000 && sy1 > -80 && sy0 < 1160;
+};
+
 const DEFS = `<defs><radialGradient id="vg" cx="50%" cy="48%" r="72%"><stop offset="62%" stop-color="#6b5a3a" stop-opacity="0"/><stop offset="100%" stop-color="#6b5a3a" stop-opacity="0.17"/></radialGradient></defs>`;
 export function frameSVG(t, { subs = true } = {}) {
   const cam = camera(t);
   let body = '';
   for (const q of SC) {
-    if (t < q.s.start - 1.6 || t > q.next + 2.2) continue;
-    const c = new Ctx(t, q.base, cam);
+    if (q.def.persist) {
+      if (t < q.s.start - 1.6) continue;
+      if (!boxVisible(q.bounds, cam)) continue;
+      if (t > q.next + 3.0) {
+        if (!q.frozen) {
+          const ft = q.def.freezeAt ? q.def.freezeAt(q.env) : q.next + 3.0;
+          const c = new Ctx(ft, q.base, null, q.baseY);
+          q.def.draw(c, q.env);
+          const svg = c.svg();
+          if (TEXT.cache.size > 0 && TEXT.missing.size === 0) q.frozen = svg;
+          body += svg;
+        } else body += q.frozen;
+        continue;
+      }
+    } else if (t < q.s.start - 1.6 || t > q.next + 2.2) continue;
+    const c = new Ctx(t, q.base, cam, q.baseY);
     q.def.draw(c, q.env);
     body += c.svg();
   }
   const tr = `translate(960 540) scale(${cam.z.toFixed(4)}) translate(${(-cam.x).toFixed(2)} ${(-cam.y).toFixed(2)})`;
   const end = prog(t, TL.duration - 1.6, 1.4);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${DEFS}<rect width="${W}" height="${H}" fill="${C.paper}"/><g transform="${tr}">${body}</g><rect width="${W}" height="${H}" fill="url(#vg)"/>${subs ? subtitles(t) : ''}${end > 0 ? `<rect width="${W}" height="${H}" fill="${C.paper}" opacity="${end.toFixed(3)}"/>` : ''}</svg>`;
+  const veil = Math.max(cam.fade || 0, end);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${DEFS}<rect width="${W}" height="${H}" fill="${C.paper}"/><g transform="${tr}">${body}</g>${veil > 0.001 ? `<rect width="${W}" height="${H}" fill="${C.paper}" fill-opacity="${veil.toFixed(3)}"/>` : ''}<rect width="${W}" height="${H}" fill="url(#vg)"/>${subs ? subtitles(t) : ''}</svg>`;
 }
 export const SCENE_LIST = SC;

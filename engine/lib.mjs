@@ -164,13 +164,15 @@ function textBody(str, size, font, color, x0, y) {
 // ---------------------------------------------------------------- 绘制上下文（每帧一个）
 let CLIP = 0;
 export class Ctx {
-  constructor(t, base = 0, cam = null) { this.t = t; this.base = base; this.ox = base; this.oy = 0; this.buf = []; this.cam = cam; }
+  constructor(t, base = 0, cam = null, baseY = 0) { this.t = t; this.base = base; this.baseY = baseY; this.ox = base; this.oy = baseY; this.buf = []; this.cam = cam; }
   visible(x0, y0, x1, y1) {
     const c = this.cam; if (!c) return true;
     const sx0 = (x0 - c.x) * c.z + 960, sx1 = (x1 - c.x) * c.z + 960, sy0 = (y0 - c.y) * c.z + 540, sy1 = (y1 - c.y) * c.z + 540;
     return sx1 > -40 && sx0 < 1960 && sy1 > -40 && sy0 < 1120;
   }
-  pan(n, dy = 0) { this.ox = this.base + n * PANEL_STEP; this.oy = dy; return this; }
+  pan(n, dy = 0) { this.ox = this.base + n * PANEL_STEP; this.oy = this.baseY + dy; return this; }
+  at(dx = 0, dy = 0) { this.ox = this.base + dx; this.oy = this.baseY + dy; return this; }
+  world() { this.ox = 0; this.oy = 0; return this; }
   // 透明度：出现淡入（可选）与 out 淡出
   alpha(o) {
     let a = o.op ?? 1;
