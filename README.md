@@ -1,8 +1,8 @@
 # sketch-explainer
 
-把一篇文章做成**中文讲解视频**：口语化配音、简笔画动画、字幕，一条命令出片。
+把一篇文章或一个故事做成**手绘风中文视频**：讲解类、故事类，口语化配音、简笔画动画、字幕，一条命令出片。
 
-第一个作品：[projects/assume-entropy](projects/assume-entropy)（《生活这台机器是怎样运行的》，22 分钟，改编自 JA Westenberg 的《Assume Entropy.》）。
+已有作品：`assume-entropy`（《生活这台机器是怎样运行的》）、`one-hour-morning`（《每天 1 小时，一年能改变什么》）、`tortoise-and-hare`（《龟兔赛跑》）。
 
 ## 流水线
 
@@ -28,14 +28,13 @@ sketch-explainer/
 ├── engine/               通用引擎（所有项目共用）
 │   ├── lib.mjs           绘图引擎：手绘线条、小人、约 60 个图标、坐标图
 │   ├── common.mjs        小工具：标题、序号、卡片、特效
-│   ├── patterns.mjs      常用画面套路：标题图标、清单、图标排、对比、趋势图、金句、小人对话
 │   ├── frame.mjs         场景排布、镜头、字幕
 │   ├── voice.py          本地语音合成（Qwen3-TTS）、读音规整、逐句缓存
 │   ├── synth.py          预合成配音、排时间轴
 │   ├── dub.py            排音轨、合进视频（可加背景音乐）
 │   ├── render.mjs        渲染（自动检测机器、限制并发、过载暂停）
 │   └── textcache / preview / scan / check / chapters / bench_cfg
-├── templates/project/    新项目模板（含各种画面套路的示例）
+├── templates/project/    新项目模板（空白场景）
 ├── projects/<项目>/      每篇文章一个项目
 │   ├── project.json      原文信息、输出文件名
 │   ├── narration.json    配音稿（每句 = 一条字幕）
@@ -46,7 +45,7 @@ sketch-explainer/
 │   ├── build/            中间文件：时间轴、文字缓存
 │   ├── preview/          抽帧预览图
 │   └── out/              成品：无声视频、字幕、配音成品、章节.txt
-└── .agents/skills/explainer-video/   给 Antigravity 用的技能说明
+└── .agents/skills/sketch-video/      给 Antigravity 用的技能说明（系列风格、讲解与故事两种体裁）
 ```
 
 ## 常用命令
@@ -68,7 +67,9 @@ sketch-explainer/
 
 ## 用 Antigravity 做新视频
 
-把这个目录设为工作区，然后把文章发给 Antigravity，说"用 sketch-explainer 做一个讲解视频"。它会按 [技能说明](.agents/skills/explainer-video/SKILL.md) 完成：改写配音稿 → 设计画面 → 出片 → 写标题、简介和章节。
+把这个目录设为工作区，然后把文章或故事发给 Antigravity，说"用 sketch-explainer 做一期视频"。它会按 [技能说明](.agents/skills/sketch-video/SKILL.md) 完成：改写稿子 → 构思并绘制画面 → 出片 → 写标题和简介。
+
+系列的识别度来自统一的手绘风格（纸面、线条、配色、字体、动作手感），构图、镜头、转场每一期从内容出发重新设计，见 [style.md](.agents/skills/sketch-video/style.md)。
 
 ## 渲染配置
 

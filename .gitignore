@@ -7,3 +7,4 @@ projects/*/out/
 .venv/
 .cache/
 __pycache__/
+projects/

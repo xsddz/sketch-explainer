@@ -30,7 +30,10 @@ const SC = [];
     const T = (k, off = 0) => s.cues[Math.min(k, n - 1)].start + off;
     const E = (k, off = 0) => s.cues[Math.min(k, n - 1)].end + off;
     const D = k => E(k) - T(k);
-    const env = { T, E, D, S: s.start, Z: s.end, n, cues: s.cues };
+    const bs = s.beats || [];
+    const B = (k, off = 0) => (bs[Math.min(k, bs.length - 1)]?.start ?? s.start) + off;   // 第 k 个无对白节拍的开始时间
+    const BE = (k, off = 0) => (bs[Math.min(k, bs.length - 1)]?.end ?? s.start) + off;
+    const env = { T, E, D, B, BE, S: s.start, Z: s.end, n, cues: s.cues, beats: bs };
     const base = def.pos ? def.pos[0] : x;
     const baseY = def.pos ? def.pos[1] : 0;
     const bounds = def.bounds || [base - 500, baseY - 500, base + (def.panels || 1) * PANEL_STEP + 500, baseY + 1600];
