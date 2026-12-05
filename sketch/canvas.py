@@ -306,14 +306,19 @@ class Ctx:
         if blend:
             paint.setBlendMode(_BLEND[blend])
         cv = self.cv
-        rect = None
-        if bounds is not None:
-            pad = (blur or 0) * 3 + (max(abs(sd['dx']), abs(sd['dy'])) + sd['blur'] * 3 if shadow else 0)
-            x0, y0, x1, y1 = bounds
-            rect = skia.Rect.MakeLTRB(self.ox + x0 - pad, self.oy + y0 - pad, self.ox + x1 + pad, self.oy + y1 + pad)
-        cv.saveLayer(rect, paint)
+        need_layer = a < .999 or filt is not None or bool(blend)
+        if need_layer:
+            rect = None
+            if bounds is not None:
+                pad = (blur or 0) * 3 + (max(abs(sd['dx']), abs(sd['dy'])) + sd['blur'] * 3 if shadow else 0)
+                x0, y0, x1, y1 = bounds
+                rect = skia.Rect.MakeLTRB(self.ox + x0 - pad, self.oy + y0 - pad, self.ox + x1 + pad, self.oy + y1 + pad)
+            cv.saveLayer(rect, paint)
+        else:
+            cv.save()
         if clip is not None:
-            pa = shapes_path(clip).makeTransform(skia.Matrix.Translate(self.ox, self.oy))
+            pa = shapes_path(clip)
+            pa.offset(self.ox, self.oy)
             cv.clipPath(pa, doAntiAlias=True)
         try:
             yield self

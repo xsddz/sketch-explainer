@@ -83,7 +83,8 @@ def _segment(job):
     tmp = out.with_suffix('.tmp.mp4')
     surf = skia.Surface(W, H)
     cv = surf.getCanvas()
-    ff = subprocess.Popen([FF, '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgra', '-s', f'{W}x{H}', '-r', str(FPS),
+    pix = 'bgra' if surf.imageInfo().colorType() == skia.kBGRA_8888_ColorType else 'rgba'
+    ff = subprocess.Popen([FF, '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', pix, '-s', f'{W}x{H}', '-r', str(FPS),
                            '-i', 'pipe:0', '-c:v', 'libx264', '-threads', str(threads), '-preset', 'medium', '-crf', '19',
                            '-tune', 'animation', '-pix_fmt', 'yuv420p', '-r', str(FPS), str(tmp)], stdin=subprocess.PIPE)
     for f in range(a, b):
