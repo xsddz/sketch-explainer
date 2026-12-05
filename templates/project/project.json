@@ -1,8 +1,8 @@
 {
-  "title": "原文标题",
-  "author": "原文作者",
-  "source_url": "https://原文链接",
+  "title": "原文标题（故事可写故事名）",
+  "author": "原文作者（没有可留空）",
+  "source_url": "",
   "output": "__NAME__",
   "video_title": "视频标题（发布用）",
-  "_说明": "output = 成品文件名（不含扩展名）。可选 timing 覆盖节奏：{\"lead\":1.6,\"sceneGap\":1.5,\"tail\":4,\"pauseComma\":0.28,\"pauseStop\":0.5}"
+  "_说明": "output = 成品文件名（不含扩展名）。可选：timing 节奏 {lead, sceneGap, tail, pauseComma, pauseStop}；style {grain: 0~0.4 纸面颗粒}；music 背景音乐 {style: musicbox|kalimba|pad, vol, tempo, seed, duck} 或 {file, vol}；lexicon 读音修正。"
 }

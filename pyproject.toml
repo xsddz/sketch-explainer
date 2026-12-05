@@ -1,7 +1,7 @@
 [project]
 name = "sketch-explainer"
 version = "1.0.0"
-description = "讲解视频工坊的语音部分：本地 Qwen3-TTS 合成与配音（Apple Silicon）"
+description = "手绘风视频引擎：Skia 绘制、本地 Qwen3-TTS 配音、程序合成音效与音乐（Apple Silicon）"
 requires-python = ">=3.11,<3.14"
 dependencies = [
     "numpy>=1.26",
@@ -10,6 +10,7 @@ dependencies = [
     "imageio-ffmpeg>=0.5",      # 提供 bin/ffmpeg（./video.sh setup 时复制）
     "mlx-audio==0.6.8",         # 与 hn-dub 相同版本，保证声音一致
     "mlx==0.32.5",
+    "skia-python>=144",
 ]
 
 [tool.uv]

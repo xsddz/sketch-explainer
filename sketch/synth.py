@@ -13,8 +13,8 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from voice import SR, Synth, Voices, generate, load, split_role, trim  # noqa: E402
+
+from .voice import SR, Synth, Voices, generate, load, split_role, trim  # noqa: E402
 
 PROJ = Path(sys.argv[1]).resolve()
 meta = json.loads((PROJ / "project.json").read_text("utf-8"))
