@@ -1,6 +1,7 @@
 """配音与混音：按时间轴把每句语音排到音轨上，再混入背景音乐和音效，合进无声视频。
 
   ./video.sh dub <项目> [--bgm 音乐文件] [--bgm-vol 0.15] [--no-music] [--no-sfx]
+  ./video.sh listen <项目>     只出纯配音 out/<输出名>_听稿.wav（不需要先渲染画面）
 
 声音来源：
   语音      synth 的缓存（时间轴就是按真实语音时长排的，不需要变速）
@@ -63,6 +64,7 @@ def main():
     ap.add_argument('--bgm-vol', type=float, default=None)
     ap.add_argument('--no-music', action='store_true')
     ap.add_argument('--no-sfx', action='store_true')
+    ap.add_argument('--listen', action='store_true', help='只生成纯配音听稿')
     args = ap.parse_args()
 
     pdir = Path(args.project).resolve()
@@ -70,11 +72,11 @@ def main():
     name = meta.get('output') or pdir.name
     video = pdir / 'out' / f'{name}.mp4'
     out = pdir / 'out' / f'{name}_配音.mp4'
-    if not video.exists():
+    if not args.listen and not video.exists():
         sys.exit(f'还没有无声视频：{video}\n先运行 ./video.sh render {pdir.name}')
     tl = json.loads((pdir / 'build' / 'timeline.json').read_text('utf-8'))
     cues = [c for s in tl['scenes'] for c in s['cues']]
-    print(f'▶ {video.name}：{len(cues)} 句')
+    print(f'▶ {name}：{len(cues)} 句')
 
     # ---- 人声 ----
     lines = [f"[{c['role']}] {c['text']}" if c.get('role') else c['text'] for c in cues]
@@ -95,6 +97,12 @@ def main():
     for s, a in clips:
         place(voice, a, s)
     voice *= .89 / (np.abs(voice).max() or 1.0)
+    if args.listen:
+        f = pdir / 'out' / f'{name}_听稿.wav'
+        f.parent.mkdir(exist_ok=True)
+        sf.write(f, voice, SR)
+        print(f'✓ 已生成 {f.relative_to(pdir.parent.parent)}（{total:.1f} 秒）')
+        return
     sf.write(out.with_suffix('.voice.wav'), voice, SR)
     mix = voice.copy()
 

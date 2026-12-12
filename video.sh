@@ -4,6 +4,7 @@
 #   ./video.sh setup                         首次安装：Python 环境、ffmpeg、语音模型
 #   ./video.sh new <项目名>                  从模板新建项目 projects/<项目名>
 #   ./video.sh synth <项目>                  预合成配音、排时间轴（改了 narration.json / voices.json 后运行）
+#   ./video.sh listen <项目>                 只出纯配音听稿 → out/<输出名>_听稿.wav（画画面之前先听）
 #   ./video.sh preview <项目> scene <id> [n] 抽帧预览某个场景 → <项目>/preview/<id>.jpg（加 --full 另存原图）
 #   ./video.sh preview <项目> t <秒> ...     抽指定时间点
 #   ./video.sh render <项目> [t0 t1]         渲染无声视频 + 字幕（带 t0 t1 只渲染片段；中断后再运行会接着渲染）
@@ -49,7 +50,7 @@ case $cmd in
     mkdir -p "$ROOT/projects"; cp -R "$ROOT/templates/project" "$D"
     sed -i '' "s/__NAME__/$1/g" "$D/project.json"
     echo "已创建 $D"
-    echo "下一步：写 script.md 和 narration.json → ./video.sh synth $1 → 写 scenes.py → ./video.sh preview / render / dub"
+    echo "下一步：写 script.md 和 narration.json → ./video.sh synth $1 → ./video.sh listen $1 → 写 scenes.py → ./video.sh preview / render / dub"
     ;;
   setup)
     command -v uv >/dev/null || { echo "需要 uv：brew install uv（或 curl -LsSf https://astral.sh/uv/install.sh | sh）"; exit 1; }
@@ -91,6 +92,10 @@ case $cmd in
     need_py; need_project "$1"; shift; step "配音与混音"
     $PY -m sketch.dub "$P" "$@"
     ;;
+  listen)
+    need_py; need_project "$1"; step "听稿（纯配音）"
+    $PY -m sketch.dub "$P" --listen
+    ;;
   check)
     need_py; need_project "$1"; step "成品检查"
     $PY -m sketch.check
@@ -113,6 +118,6 @@ case $cmd in
     echo "\n全部完成，用时 $(( (SECONDS - t0) / 60 )) 分 $(( (SECONDS - t0) % 60 )) 秒 → $P/out/${NAME}_配音.mp4"
     ;;
   *)
-    sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
     ;;
 esac

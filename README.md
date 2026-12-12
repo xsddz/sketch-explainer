@@ -31,7 +31,7 @@ sketch-explainer/
 │   ├── geom.py rough.py  形状与手绘抖动
 │   ├── canvas.py         绘制：逐笔画出、填色方式、文字、图层特效
 │   ├── motion.py         缓动、关键帧轨道
-│   ├── character.py      角色工具：姿势过渡、挤压拉伸、眨眼、基础小人
+│   ├── character.py      角色动作工具：挤压拉伸、眨眼、走路起伏（不提供现成角色）
 │   ├── stage.py frame.py 场景注册、镜头与转场、字幕、画面合成
 │   ├── render.py         分段渲染（可续跑、自动适配机器、过载暂停）
 │   ├── voice.py synth.py 语音合成与时间轴
@@ -58,6 +58,7 @@ sketch-explainer/
 
 # 分步（改动后只跑需要的步骤）
 ./video.sh synth 新项目          # 改了稿子或配音声音后
+./video.sh listen 新项目         # 只听配音，画画面之前先听
 ./video.sh preview 新项目 scene opening 6
 ./video.sh render 新项目         # 全片；./video.sh render 新项目 60 90 只渲染片段
 ./video.sh dub 新项目            # 改了音乐或音效后，只需重跑这一步

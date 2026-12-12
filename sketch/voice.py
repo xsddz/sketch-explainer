@@ -70,7 +70,7 @@ class VoiceSpec:
 
 class Voices:
     """角色名 → VoiceSpec。voices.json 示例：
-    {"旁白": {"speaker": "Uncle_Fu", "instruct": "……"}, "小兔": {"speaker": "Vivian"}, "乌龟": {"design": "慢吞吞的中年男声"}}
+    {"旁白": {"speaker": "Uncle_Fu", "instruct": "……"}, "角色A": {"speaker": "Vivian"}, "角色B": {"design": "一句话描述声音"}}
     配音稿里一句话以 [角色] 开头时用该角色的声音（字幕不显示标签）。"""
 
     def __init__(self, roles: dict[str, VoiceSpec]):
@@ -105,7 +105,7 @@ _CN_DIGIT = "零一二三四五六七八九"
 
 
 def split_role(text: str) -> tuple[str | None, str]:
-    """'[小兔] 我跑得最快啦！' → ('小兔', '我跑得最快啦！')"""
+    """'[角色A] 你好。' → ('角色A', '你好。')"""
     m = _ROLE.match(text)
     return (m.group(1), text[m.end():].strip()) if m else (None, text)
 

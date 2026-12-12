@@ -8,11 +8,11 @@
 
 ```json
 { "scenes": [
-  { "id": "meet", "title": "章节名（可留空）", "cues": [
-    "[讲述] 森林里，有一只兔子。",
+  { "id": "opening", "title": "章节名（可留空）", "cues": [
+    "第一句话。",
     { "beat": 2.5 },
-    { "text": "[小兔] 喂，慢吞吞！", "pause": 1.2 },
-    "它跑起来——嗖！"
+    { "text": "[角色A] 第二句话。", "pause": 1.2 },
+    "第三句话。"
   ]}
 ]}
 ```
@@ -29,9 +29,8 @@
 from sketch import *
 
 @scene(cams=lambda e: [cam(e.S - .2, 960, 540), cam(e.T(2), 1300, 600, z=1.6, d=2)],
-       sfx=lambda e: [sfx(e.T(1, .4), 'whoosh')])
-def meet(c, e):          # 函数名 = narration.json 的场景 id
-    t = c.t
+       sfx=lambda e: [sfx(e.T(1, .4), 'pop')])
+def opening(c, e):       # 函数名 = narration.json 的场景 id
     c.draw(circ(960, 540, 120, fill='sand'), at=e.T(0, .2))
 ```
 
@@ -53,6 +52,7 @@ def meet(c, e):          # 函数名 = narration.json 的场景 id
   - `'dissolve'` 新旧画面直接交叠；
   - `'iris'` 圆形展开，可加 `at=(sx, sy)` 指定屏幕坐标中心；
   - `'wipe'` 手绘毛边擦除，可加 `dir='right'|'left'|'down'|'up'`。
+  - 其他转场（任意形状的遮罩揭示、形状变形接下一个画面、翻页……）用 `c.layer(clip=形状)`、`c.screen` 或 `c.raw` 自己实现。某种做法被证明通用时，再补进引擎。
 - `bend=(dx, dy)`：沿弧线移动；`dip<1`：长距离移动时中途轻微拉远。
 
 ## 绘图接口
@@ -93,8 +93,7 @@ def meet(c, e):          # 函数名 = narration.json 的场景 id
 - `track(t, [(时刻, 值), ...], blend=.3)`：关键帧轨道。值可以是数字、元组或姿势字典，到点后平滑过渡。
 - `squash(t, at)`：落地或撞击后的挤压回弹，返回 `(sx, sy)`。
 - `blink(t, seed)`：是否在眨眼。`bob(t)`：走路时身体的上下起伏。
-- `person(姿势)`：一个基础的圆头小人，脚底在原点，身高约 225。`POSES` 是它的姿势表，`walk_pose(相位)` 生成走路姿势。
-- 具体作品里的角色，建议在项目的 `art.py` 里写成"参数 → 形状列表"的函数，用 `track()` 在姿势之间过渡。
+- 引擎不提供现成的角色。需要角色时，在项目的 `art.py` 里从这一期的内容出发自己画，写成"参数 → 形状列表"的函数（姿势、表情都是参数），用 `track()` 在姿势之间过渡。
 
 **系列风格常量**：
 - `C`：调色板，`col(颜色, 透明度)` 转换成 Skia 颜色；
@@ -110,6 +109,7 @@ def meet(c, e):          # 函数名 = narration.json 的场景 id
   - 名称可以是内置音效：`whoosh swish pop boing ding chime sparkle tada step steps tap thud tick snore rise fall`；
   - 也可以是项目里的音频文件路径。
 - 试听全部内置声音：`./video.sh sounds`，文件生成在 `试听/`。
+- 只听配音（不需要先渲染画面）：`./video.sh listen <项目>` → `out/<成品名>_听稿.wav`。
 
 ## 硬限制与注意
 
