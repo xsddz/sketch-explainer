@@ -39,7 +39,7 @@ SPEAKERS = {
     "Ryan":     "英文 · 男声",
     "Aiden":    "英文 · 男声",
 }
-DEFAULT_INSTRUCT = "用平静、清晰、自信的讲解语气，像一位睿智的长者在讲常识，语速稍快而流畅，句中停顿简短。"
+DEFAULT_INSTRUCT = "自然、清晰地朗读。"   # 中性默认值；每个项目应在 voices.json 里按内容写自己的语气
 DEFAULT_ROLE = "旁白"   # voices.json 里没列出的角色、没有 [角色] 标签的句子，都用这个角色的配置
 
 
