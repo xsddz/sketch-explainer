@@ -20,6 +20,9 @@ from .style import FILL_SHIFT, ROUGH, STROKE_W, col
 from .style import font as _font
 
 TEXTS = set()   # 本进程画过的所有文字（成品检查扫描不当措辞用）
+SCENE_TEXTS = {}   # 场景 id → 该场景画过的文字（统计画面文字量用）
+SCENE = None       # 当前正在绘制的场景 id（frame.py 设置）
+HIDE_TEXT = False  # 为 True 时不画任何画面文字（无字检验用）
 _PREP = {}
 _BLEND = {k: getattr(skia.BlendMode, 'k' + v) for k, v in {
     'multiply': 'Multiply', 'screen': 'Screen', 'overlay': 'Overlay', 'darken': 'Darken', 'lighten': 'Lighten',
@@ -247,6 +250,10 @@ class Ctx:
         if t < at:
             return 0
         TEXTS.add(s)
+        if SCENE is not None:
+            SCENE_TEXTS.setdefault(SCENE, set()).add(s)
+        if HIDE_TEXT:
+            return 0
         a = self.alpha(at, op, out, out_dur, fade_in)
         if a <= .002:
             return 0

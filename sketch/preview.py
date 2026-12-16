@@ -4,16 +4,18 @@
   python -m sketch.preview scene <场景id> cues       每句话结束前各抽一帧
   python -m sketch.preview t 12.5 40 61              指定时间点（秒）
   加 --full：另外保存每一帧的原尺寸 PNG（看细节用）
+  加 --bare：无字检验，隐藏字幕和全部画面文字，只看画面本身能不能讲清楚
 """
 import sys
 
 import skia
 
+from . import canvas
 from .config import H, W
 from .frame import Film
 
 
-def sheet(film, times, name, full=False):
+def sheet(film, times, name, full=False, subs=True):
     cols = 2 if len(times) <= 4 else 3 if len(times) <= 9 else 4
     rows = (len(times) + cols - 1) // cols
     cw, ch = 640, 360
@@ -23,7 +25,7 @@ def sheet(film, times, name, full=False):
     surf = skia.Surface(W, H)
     border = skia.Paint(Style=skia.Paint.kStroke_Style, Color=skia.ColorGRAY, StrokeWidth=1)
     for i, t in enumerate(times):
-        film.render(surf.getCanvas(), t)
+        film.render(surf.getCanvas(), t, subs=subs)
         img = surf.makeImageSnapshot()
         if full:
             img.save(str(film.p.preview / f'{name}_{t:.1f}.png'), skia.kPNG)
@@ -37,7 +39,10 @@ def sheet(film, times, name, full=False):
 
 def main(argv):
     full = '--full' in argv
-    argv = [a for a in argv if a != '--full']
+    bare = '--bare' in argv
+    argv = [a for a in argv if a not in ('--full', '--bare')]
+    if bare:
+        canvas.HIDE_TEXT = True
     film = Film()
     mode, rest = argv[0], argv[1:]
     if mode == 'scene':
@@ -56,7 +61,9 @@ def main(argv):
         times, name = [float(x) for x in rest], 'times'
     else:
         raise SystemExit(__doc__)
-    out = sheet(film, times, name, full)
+    if bare:
+        name += '_无字'
+    out = sheet(film, times, name, full, subs=not bare)
     print(out, ' '.join(f'{t:.1f}' for t in times))
 
 

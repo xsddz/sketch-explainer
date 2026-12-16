@@ -1,36 +1,59 @@
-"""成品检查：文件、时长、画面规格、音轨、完整解码、不当措辞（字幕 + 画面上出现过的全部文字）。"""
-import json
+"""成品检查：文件、时长、画面规格、音轨、完整解码、画面文字量、不当措辞（字幕 + 画面上出现过的全部文字）。
+
+  python -m sketch.check            成品检查
+  python -m sketch.check --texts    只统计画面文字（不需要先渲染，画画面时随时用）
+"""
 import re
 import subprocess
 import sys
 
 from .config import FF, SETTINGS, project
 
+TEXT_RATE = 6   # 每分钟超过这么多条不同的画面文字时提醒（只提醒，不算问题）
 
-def screen_texts(p):
-    """收集画面上出现过的所有文字。新引擎：快速"空跑"一遍时间轴（只记录、不真正画像素）；旧引擎：读文字缓存。"""
-    if (p.dir / 'scenes.py').exists():
-        import skia
-        from . import canvas
-        from .frame import Film
-        film = Film()
-        canvas.TEXTS.clear()
-        rec = skia.PictureRecorder()
-        t = 0.0
-        while t < film.duration:
-            cv = rec.beginRecording(skia.Rect(1920, 1080))
-            film.render(cv, t, subs=False)
-            rec.finishRecordingAsPicture()
-            t += .5
-        return sorted(canvas.TEXTS)
-    tc = p.build / 'textcache.json'
-    if tc.exists():
-        return ['|'.join(k.split('|')[2:]) for k in json.loads(tc.read_text('utf-8'))]
-    return []
+
+def scan_texts():
+    """快速"空跑"一遍时间轴（只记录、不真正画像素），收集画面上出现过的文字。返回 (全部文字, {场景: 文字集合}, film)。"""
+    import skia
+    from . import canvas
+    from .frame import Film
+    film = Film()
+    canvas.TEXTS.clear()
+    canvas.SCENE_TEXTS.clear()
+    rec = skia.PictureRecorder()
+    t = 0.0
+    while t < film.duration:
+        cv = rec.beginRecording(skia.Rect(1920, 1080))
+        film.render(cv, t, subs=False)
+        rec.finishRecordingAsPicture()
+        t += .5
+    return sorted(canvas.TEXTS), {k: set(v) for k, v in canvas.SCENE_TEXTS.items()}, film
+
+
+def text_report(per_scene, film):
+    """按场景打印画面文字条数，返回偏多的场景数。"""
+    heavy = 0
+    print('画面文字（不含字幕，同一句只计一次）：')
+    for _, e, _ in film.items:
+        n = len(per_scene.get(e.id, ()))
+        mins = max((e.next - e.S) / 60, .1)
+        rate = n / mins
+        flag = rate > TEXT_RATE
+        heavy += flag
+        sample = '、'.join(sorted(per_scene.get(e.id, ()), key=len)[:4])
+        print(f"  {'⚠️ ' if flag else '   '}{e.id}：{n} 条（每分钟 {rate:.1f}）" + (f'  如：{sample}' if n else ''))
+    if heavy:
+        print(f'  提醒：{heavy} 个场景的画面文字偏多。用 ./video.sh preview <项目> scene <id> --bare 看无字版，'
+              '如果靠画面本身看不懂，说明是文字在替画面解释。')
+    return heavy
 
 
 def main():
     p = project()
+    if '--texts' in sys.argv[1:]:
+        _, per_scene, film = scan_texts()
+        text_report(per_scene, film)
+        return
     tl = p.timeline
     silent, srt, dubbed = p.out / f'{p.name}.mp4', p.out / f'{p.name}.srt', p.out / f'{p.name}_配音.mp4'
     problems = 0
@@ -59,7 +82,9 @@ def main():
         dec = subprocess.run([FF, '-v', 'error', '-i', str(target), '-f', 'null', '-'], capture_output=True, text=True)
         ok('完整解码无错误') if dec.returncode == 0 and not dec.stderr.strip() else bad('解码出错：' + dec.stderr[:300])
     words = SETTINGS.get('bannedWords', [])
-    texts = [('字幕', c['text']) for s in tl['scenes'] for c in s['cues']] + [('画面', s) for s in screen_texts(p)]
+    all_texts, per_scene, film = scan_texts()
+    text_report(per_scene, film)
+    texts = [('字幕', c['text']) for s in tl['scenes'] for c in s['cues']] + [('画面', s) for s in all_texts]
     hits = [(k, s) for k, s in texts if any(w in s for w in words)]
     if hits:
         print(f'⚠️  发现 {len(hits)} 处可能不当的措辞（config.json 的 bannedWords）：')

@@ -8,6 +8,7 @@ import numpy as np
 import skia
 
 from .stage import _REG
+from . import canvas as _canvas
 from .canvas import Ctx, grain_shader, _BLEND
 from .config import H, W, project
 from .motion import clamp, ease, lerp, prog
@@ -144,7 +145,9 @@ class Film:
         for d, e, origin in self.items:
             if t < e.S - 1.6 or (not d.keep and t > e.next + 2.2):
                 continue
+            _canvas.SCENE = e.id
             d.draw(Ctx(cv, t, origin, cam, sink, active=e.S - .3 <= t < e.next), e)
+        _canvas.SCENE = None
         cv.restore()
 
     def render(self, cv, t, subs=True):
