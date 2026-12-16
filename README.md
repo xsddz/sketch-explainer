@@ -38,7 +38,6 @@ sketch-explainer/
 │   ├── dub.py            混音：人声 + 背景音乐（自动避让人声）+ 音效
 │   ├── sounds.py music.py 程序合成的音效与背景音乐
 │   └── preview / check / chapters / audition
-├── legacy/               旧引擎（Node + resvg），只用于重新渲染早期项目
 ├── templates/project/    新项目模板
 ├── projects/<项目>/      每期一个项目（不纳入版本管理）
 │   ├── project.json      标题、作者、输出文件名、音乐、风格参数
@@ -60,6 +59,8 @@ sketch-explainer/
 ./video.sh synth 新项目          # 改了稿子或配音声音后
 ./video.sh listen 新项目         # 只听配音，画画面之前先听
 ./video.sh preview 新项目 scene opening 6
+./video.sh preview 新项目 scene opening 6 --bare   # 无字版：只看画面能不能讲清楚
+./video.sh texts 新项目          # 按场景统计画面文字
 ./video.sh render 新项目         # 全片；./video.sh render 新项目 60 90 只渲染片段
 ./video.sh dub 新项目            # 改了音乐或音效后，只需重跑这一步
 ./video.sh check 新项目
@@ -98,7 +99,8 @@ sketch-explainer/
 - macOS（Apple Silicon）
 - [uv](https://docs.astral.sh/uv/)（管理 Python 环境）
 - 系统字体：手写体 Hannotate SC、黑体 Hiragino Sans GB
-- 只有重新渲染早期项目时才需要 Node.js
+
+早期项目（`scenes.mjs`）用的是 Node 旧引擎，已从主分支移除。需要重新渲染时：`git checkout legacy-node`，在那个版本里操作（需要 Node.js），完成后 `git checkout main`。
 
 首次使用运行 `./video.sh setup`：
 1. 创建 `.venv`（skia-python、mlx-audio 等）；
